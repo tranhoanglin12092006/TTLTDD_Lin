@@ -17,9 +17,11 @@ import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { authApi } from '../../src/api/auth.api';
 import { useAuth } from '../../src/context/AuthContext';
-import { FadeInSlide, SpringTouchable, ZoomInView } from '../../src/components/Motion';
+import { CountUpNumber, FadeInSlide, SpringTouchable, ZoomInView } from '../../src/components/Motion';
+import { triggerLightHaptic } from '../../src/utils/haptics';
 import { useTheme } from '../../src/theme';
 
 const BRAND_LOGO = require('../../assets/brand_logo.jpg');
@@ -131,7 +133,7 @@ export default function ProfileScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -151,32 +153,91 @@ export default function ProfileScreen() {
                 <Ionicons name="camera" size={12} color="#163A24" />
               </View>
             </TouchableOpacity>
-            <Text style={styles.userName}>{user?.name}</Text>
-            <Text style={styles.userEmail}>{user?.email}</Text>
+            <Text style={[styles.userName, { color: colors.text }]}>{user?.name}</Text>
+            <Text style={[styles.userEmail, { color: colors.textMuted }]}>{user?.email}</Text>
             <View style={styles.tierPill}>
               <Text style={styles.tierPillText}>
-                Thành viên {(user?.loyalty_tier || 'Vàng').toUpperCase()} ★
+                Thành viên {(user?.loyalty_tier || 'Đồng').toUpperCase()} ★
               </Text>
             </View>
           </View>
 
-          <View style={styles.loyaltyCard}>
-            <View style={styles.loyaltyLeft}>
-              <View style={styles.giftBox}>
-                <Ionicons name="gift" size={24} color="#FDE68A" />
-              </View>
-              <View>
-                <Text style={styles.loyaltyLabel}>Điểm thưởng</Text>
-                <Text style={styles.loyaltyPoints}>{user?.loyalty_points || 0} điểm</Text>
-              </View>
-            </View>
-            <SpringTouchable
-              style={styles.redeemBtn}
-              onPress={() => router.push('/vouchers')}
-              scaleTo={0.95}
-            >
-              <Text style={styles.redeemBtnText}>Đổi quà →</Text>
-            </SpringTouchable>
+          {(() => {
+            const pts = Number(user?.loyalty_points || 0);
+            const nextGoal = pts < 200 ? 200 : pts < 500 ? 500 : 1000;
+            const nextName = pts < 200 ? 'Bạc' : pts < 500 ? 'Vàng' : 'Kim Cương';
+            const pct = Math.min(100, Math.round((pts / nextGoal) * 100));
+            return (
+              <LinearGradient colors={['#102A1A', '#163A24', '#1F4B30']} style={[styles.loyaltyCard, { flexDirection: 'column', alignItems: 'stretch', gap: 12 }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View style={styles.loyaltyLeft}>
+                    <View style={styles.giftBox}>
+                      <Ionicons name="gift" size={24} color="#FDE68A" />
+                    </View>
+                    <View>
+                      <Text style={styles.loyaltyLabel}>Điểm thưởng tích lũy</Text>
+                      <CountUpNumber
+                        value={pts}
+                        formatter={(v) => `${Math.round(v)} điểm`}
+                        style={styles.loyaltyPoints}
+                      />
+                    </View>
+                  </View>
+                  <SpringTouchable
+                    style={styles.redeemBtn}
+                    onPress={() => {
+                      triggerLightHaptic();
+                      router.push('/vouchers');
+                    }}
+                    scaleTo={0.95}
+                  >
+                    <Text style={styles.redeemBtnText}>Đổi quà →</Text>
+                  </SpringTouchable>
+                </View>
+                <View>
+                  <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' }}>
+                    <View style={{ width: `${pct}%`, height: '100%', backgroundColor: '#E6C67A', borderRadius: 3 }} />
+                  </View>
+                  <Text style={{ fontSize: 11, color: '#D8E6DD', marginTop: 5 }}>
+                    {pts >= 1000
+                      ? 'Bạn đã đạt hạng thành viên cao nhất!'
+                      : `Còn ${nextGoal - pts} điểm nữa để thăng hạng ${nextName}`}
+                  </Text>
+                </View>
+              </LinearGradient>
+            );
+          })()}
+
+          {/* Lối tắt nhanh 4 tiện ích */}
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+            {[
+              { label: 'Đơn hàng', icon: 'receipt-outline', route: '/(tabs)/orders', color: '#D97706' },
+              { label: 'Yêu thích', icon: 'heart-outline', route: '/favorites', color: '#E11D48' },
+              { label: 'Voucher', icon: 'pricetag-outline', route: '/vouchers', color: '#059669' },
+              { label: 'Trợ lý AI', icon: 'chatbubbles-outline', route: '/support-chat', color: '#163A24' },
+            ].map((q) => (
+              <SpringTouchable
+                key={q.label}
+                containerStyle={{ flex: 1 }}
+                style={{
+                  backgroundColor: colors.surface,
+                  borderRadius: 16,
+                  paddingVertical: 12,
+                  alignItems: 'center',
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  gap: 5,
+                }}
+                onPress={() => {
+                  triggerLightHaptic();
+                  router.push(q.route);
+                }}
+                scaleTo={0.94}
+              >
+                <Ionicons name={q.icon} size={20} color={q.color} />
+                <Text style={{ fontSize: 11, fontWeight: '700', color: colors.text }}>{q.label}</Text>
+              </SpringTouchable>
+            ))}
           </View>
           </FadeInSlide>
 

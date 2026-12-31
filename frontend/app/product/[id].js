@@ -224,7 +224,7 @@ export default function ProductDetailScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Image source={{ uri: product.image_url }} style={styles.heroImg} contentFit="cover" transition={250} />
+        <Image source={{ uri: product.image_url }} style={styles.heroImg} contentFit="cover" transition={250} cachePolicy="memory-disk" />
 
         <FadeInSlide delay={40}>
         <View style={[styles.card, { backgroundColor: colors.surface }]}>
@@ -411,7 +411,7 @@ export default function ProductDetailScreen() {
                       style={styles.relCard}
                       onPress={() => router.replace(`/product/${rel.id}`)}
                     >
-                      <Image source={{ uri: rel.image_url }} style={styles.relImg} contentFit="cover" />
+                      <Image source={{ uri: rel.image_url }} style={styles.relImg} contentFit="cover" cachePolicy="memory-disk" />
                       <Text style={styles.relName} numberOfLines={2}>
                         {rel.name}
                       </Text>

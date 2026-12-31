@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo } from 'react';
+import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import LottieView from 'lottie-react-native';
 import { MinimalHeader, PulseDot, SpringTouchable, ZoomInView, ConfettiBurst } from '../../src/components/Motion';
 import { formatVND } from '../../src/utils/format';
+import { triggerLightHaptic, triggerSuccessHaptic } from '../../src/utils/haptics';
 import { useTheme } from '../../src/theme';
 
 const STEPS = [
@@ -26,8 +27,12 @@ function formatHHMM(date) {
 
 export default function OrderSuccessScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { id, code, total } = useLocalSearchParams();
+
+  useEffect(() => {
+    triggerSuccessHaptic();
+  }, []);
 
   const { placedAt, etaWindow } = useMemo(() => {
     const now = new Date();
@@ -58,14 +63,28 @@ export default function OrderSuccessScreen() {
             </ZoomInView>
 
             <Text style={[styles.title, { color: colors.text }]}>Đặt hàng thành công!</Text>
+            <View
+              style={[
+                styles.orderPill,
+                {
+                  backgroundColor: isDark ? 'rgba(16,185,129,0.16)' : '#ECFDF5',
+                  borderColor: isDark ? 'rgba(16,185,129,0.35)' : '#A7F3D0',
+                },
+              ]}
+            >
+              <Ionicons name="receipt-outline" size={14} color="#059669" />
+              <Text style={styles.orderPillText}>
+                #{code || 'MW20261216'}
+                {Number(total || 0) > 0 ? ` · ${formatVND(Number(total))}` : ''}
+              </Text>
+            </View>
             <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-              Đơn hàng #{code || 'MW20261216'}{'\n'}đã được xác nhận
-              {Number(total || 0) > 0 ? ` (${formatVND(Number(total))})` : ''}
+              Đơn hàng đã được xác nhận và gửi tới quầy pha chế
             </Text>
 
-            {/* Timeline 4 bước nằm ngang giống mẫu MilkyWay Café */}
+            {/* Timeline 4 bước nằm ngang */}
             <View style={styles.timelineWrap}>
-              <View style={styles.trackBg} />
+              <View style={[styles.trackBg, { backgroundColor: colors.border }]} />
               <View style={styles.trackFill} />
               <View style={styles.stepsRow}>
                 {STEPS.map((st) => (
@@ -76,40 +95,72 @@ export default function OrderSuccessScreen() {
                           <PulseDot color="#10B981" size={11} />
                         </View>
                       ) : (
-                        <View style={[styles.dot, st.done && styles.dotDone]} />
+                        <View
+                          style={[
+                            styles.dot,
+                            { borderColor: colors.surface },
+                            st.done && styles.dotDone,
+                          ]}
+                        />
                       )}
                     </View>
                     <Text
                       style={[
                         styles.stepLabel,
-                        (st.done || st.active) && styles.stepLabelBold,
+                        { color: colors.textMuted },
+                        (st.done || st.active) && [styles.stepLabelBold, { color: colors.text }],
                       ]}
                     >
                       {st.label}
                     </Text>
-                    {st.done ? <Text style={styles.stepTime}>{placedAt}</Text> : null}
+                    {st.done ? <Text style={[styles.stepTime, { color: colors.textMuted }]}>{placedAt}</Text> : null}
                   </View>
                 ))}
               </View>
             </View>
 
             {/* Thẻ minh họa shipper & dự kiến giao */}
-            <View style={styles.etaCard}>
+            <View
+              style={[
+                styles.etaCard,
+                { backgroundColor: isDark ? '#292524' : '#F7EBDD', borderColor: colors.border },
+              ]}
+            >
               <Image
                 source={require('../../assets/delivery_scooter.jpg')}
                 style={styles.scooterImg}
                 contentFit="cover"
               />
               <View style={styles.etaInfo}>
-                <Text style={styles.etaLabel}>Dự kiến giao</Text>
-                <Text style={styles.etaTime}>{etaWindow}</Text>
-                <Text style={styles.etaDay}>Hôm nay</Text>
+                <Text style={[styles.etaLabel, { color: colors.textMuted }]}>Dự kiến giao</Text>
+                <Text style={[styles.etaTime, { color: colors.text }]}>{etaWindow}</Text>
+                <Text style={[styles.etaDay, { color: colors.textMuted }]}>Hôm nay</Text>
               </View>
+              <SpringTouchable
+                scaleTo={0.92}
+                style={{
+                  backgroundColor: isDark ? 'rgba(217,119,6,0.2)' : '#FFFFFF',
+                  padding: 10,
+                  borderRadius: 999,
+                }}
+                onPress={async () => {
+                  triggerLightHaptic();
+                  try {
+                    await Share.share({
+                      message: `Đơn hàng MilkyWay Café #${code || 'MW20261216'} đã được đặt thành công! Dự kiến giao: ${etaWindow} hôm nay.`,
+                    });
+                  } catch {}
+                }}
+              >
+                <Ionicons name="share-social-outline" size={18} color="#D97706" />
+              </SpringTouchable>
             </View>
 
             <SpringTouchable
+              containerStyle={{ width: '100%' }}
               style={styles.primaryBtn}
               onPress={() => {
+                triggerLightHaptic();
                 if (id) router.replace(`/order/${id}`);
                 else router.replace('/(tabs)/orders');
               }}
@@ -120,10 +171,15 @@ export default function OrderSuccessScreen() {
 
             <SpringTouchable
               style={styles.homeLinkBtn}
-              onPress={() => router.replace('/(tabs)')}
+              onPress={() => {
+                triggerLightHaptic();
+                router.replace('/(tabs)');
+              }}
               scaleTo={0.97}
             >
-              <Text style={styles.homeLinkText}>Về trang chủ</Text>
+              <Text style={[styles.homeLinkText, { color: isDark ? '#6EE7B7' : '#163A24' }]}>
+                Về trang chủ
+              </Text>
             </SpringTouchable>
           </View>
         </ZoomInView>
@@ -143,6 +199,29 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     alignItems: 'center',
+    borderRadius: 30,
+    padding: 22,
+    borderWidth: 1,
+    shadowColor: '#1C1917',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
+    elevation: 5,
+  },
+  orderPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    marginTop: 10,
+  },
+  orderPillText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#059669',
   },
   lottieWrap: {
     width: 112,
@@ -246,7 +325,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#F7EBDD',
-    borderRadius: 20,
+    borderRadius: 22,
     padding: 16,
     marginBottom: 20,
     borderWidth: 1,
@@ -254,9 +333,9 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   scooterImg: {
-    width: 112,
-    height: 100,
-    borderRadius: 14,
+    width: 96,
+    height: 88,
+    borderRadius: 18,
     backgroundColor: '#F7EBDD',
   },
   etaInfo: {
@@ -282,22 +361,26 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     width: '100%',
-    backgroundColor: '#EFE4D6',
-    borderRadius: 20,
-    paddingVertical: 15,
+    backgroundColor: '#163A24',
+    borderRadius: 999,
+    paddingVertical: 16,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E2D4C3',
+    shadowColor: '#163A24',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    elevation: 4,
   },
   primaryBtnText: {
-    color: '#1F1612',
-    fontSize: 14,
+    color: '#FFFFFF',
+    fontSize: 15,
     fontWeight: '800',
   },
   homeLinkBtn: {
-    marginTop: 14,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+    marginTop: 12,
+    paddingVertical: 9,
+    paddingHorizontal: 18,
+    borderRadius: 999,
   },
   homeLinkText: {
     color: '#163A24',

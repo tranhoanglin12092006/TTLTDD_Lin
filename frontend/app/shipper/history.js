@@ -8,9 +8,10 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { shipperApi } from '../../src/api/shipper.api';
 import { EmptyState, ErrorState, LoadingState } from '../../src/components/StateView';
-import { FadeInSlide } from '../../src/components/Motion';
+import { CountUpNumber, FadeInSlide } from '../../src/components/Motion';
 import { formatDate, formatVND, getOrderStatusInfo } from '../../src/utils/format';
 import { useTheme } from '../../src/theme';
 
@@ -75,38 +76,40 @@ export default function ShipperHistoryScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Lịch Sử & Thu Nhập</Text>
+      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+        <Text style={[styles.title, { color: colors.text }]}>Lịch Sử & Thu Nhập</Text>
       </View>
 
       {activeTab === 'cod' ? (
         <View style={styles.kpiRow}>
-          <View style={styles.kpiCard}>
-            <Text style={styles.kpiLabel}>Tổng COD đã thu</Text>
-            <Text style={[styles.kpiVal, { color: '#B45309' }]}>
-              {formatVND(codSummary?.total_collected || 0)}
-            </Text>
+          <View style={[styles.kpiCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.kpiLabel, { color: colors.textMuted }]}>Tổng COD đã thu</Text>
+            <CountUpNumber
+              value={codSummary?.total_collected || 0}
+              formatter={formatVND}
+              style={[styles.kpiVal, { color: '#B45309' }]}
+            />
           </View>
-          <View style={styles.kpiCard}>
-            <Text style={styles.kpiLabel}>Còn phải nộp quán</Text>
-            <Text style={[styles.kpiVal, { color: '#E11D48' }]}>
-              {formatVND(codSummary?.total_balance_due || 0)}
-            </Text>
+          <View style={[styles.kpiCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.kpiLabel, { color: colors.textMuted }]}>Còn phải nộp quán</Text>
+            <CountUpNumber
+              value={codSummary?.total_balance_due || 0}
+              formatter={formatVND}
+              style={[styles.kpiVal, { color: '#E11D48' }]}
+            />
           </View>
         </View>
       ) : (
-        <View style={styles.kpiRow}>
-          <View style={styles.kpiCard}>
-            <Text style={styles.kpiLabel}>Thu nhập / Phí ship</Text>
-            <Text style={styles.kpiVal}>
-              {formatVND(earnings?.total_earnings || earnings?.shipping_fee_total || 0)}
-            </Text>
-          </View>
-          <View style={styles.kpiCard}>
-            <Text style={styles.kpiLabel}>Tổng COD đã thu</Text>
-            <Text style={[styles.kpiVal, { color: '#B45309' }]}>
-              {formatVND(earnings?.total_cod_collected || earnings?.cod_total || 0)}
-            </Text>
+        <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
+          <View style={{ backgroundColor: colors.surface, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View>
+              <Text style={{ fontSize: 12, color: colors.textMuted, fontWeight: '600' }}>Tổng đơn đã giao</Text>
+              <CountUpNumber value={orders.length} formatter={(v) => `${Math.round(v)} đơn`} style={{ fontSize: 18, fontWeight: '900', color: colors.text }} />
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={{ fontSize: 12, color: colors.textMuted, fontWeight: '600' }}>Thu nhập tích lũy</Text>
+              <CountUpNumber value={earnings?.total_earnings || earnings?.shipping_fee_total || 0} formatter={formatVND} style={{ fontSize: 18, fontWeight: '900', color: '#059669' }} />
+            </View>
           </View>
         </View>
       )}

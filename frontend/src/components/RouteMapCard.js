@@ -156,9 +156,9 @@ export default function RouteMapCard({
 
 const styles = StyleSheet.create({
   wrap: {
-    borderRadius: 16,
+    borderRadius: 22,
     borderWidth: 1,
-    padding: 10,
+    padding: 12,
     marginTop: 10,
   },
   header: {
@@ -169,8 +169,8 @@ const styles = StyleSheet.create({
   },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { fontSize: 13, fontWeight: '800' },
-  extBtn: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  extBtn: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999 },
   extText: { fontSize: 11, fontWeight: '700' },
-  mapBox: { borderRadius: 12, overflow: 'hidden', backgroundColor: '#FAF3EB' },
+  mapBox: { borderRadius: 16, overflow: 'hidden', backgroundColor: '#FAF3EB' },
   webview: { flex: 1, backgroundColor: 'transparent' },
 });

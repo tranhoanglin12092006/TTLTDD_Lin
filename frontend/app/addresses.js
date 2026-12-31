@@ -16,10 +16,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppData } from '../src/context/AppDataContext';
 import { useTheme } from '../src/theme';
 import { EmptyState } from '../src/components/StateView';
-import { MinimalHeader } from '../src/components/Motion';
+import { FadeInSlide, MinimalHeader, SpringTouchable } from '../src/components/Motion';
+import { triggerLightHaptic, triggerSuccessHaptic } from '../src/utils/haptics';
 
 export default function AddressesScreen() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { addresses, addAddress, setDefaultAddress, removeAddress } = useAppData();
 
   const [label, setLabel] = useState('Nhà riêng');
@@ -29,6 +30,7 @@ export default function AddressesScreen() {
   const [locating, setLocating] = useState(false);
 
   const handleUseCurrentLocation = async () => {
+    triggerLightHaptic();
     setLocating(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -48,6 +50,7 @@ export default function AddressesScreen() {
       } else {
         setAddress(`${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`);
       }
+      triggerSuccessHaptic();
     } catch {
       Alert.alert('Lỗi GPS', 'Không thể lấy vị trí hiện tại. Vui lòng nhập thủ công.');
     } finally {
@@ -60,6 +63,7 @@ export default function AddressesScreen() {
       Alert.alert('Thiếu thông tin', 'Vui lòng nhập địa chỉ giao hàng chi tiết.');
       return;
     }
+    triggerSuccessHaptic();
     addAddress({
       label: label.trim() || 'Địa chỉ',
       recipient_name: recipientName.trim(),
@@ -84,28 +88,52 @@ export default function AddressesScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           ListHeaderComponent={
-            <View style={styles.formCard}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={styles.formTitle}>Thêm địa chỉ giao hàng mới</Text>
-                <TouchableOpacity
+            <View style={[styles.formCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <Text style={[styles.formTitle, { color: colors.text, marginBottom: 0 }]}>
+                  Thêm địa chỉ giao hàng mới
+                </Text>
+                <SpringTouchable
                   onPress={handleUseCurrentLocation}
                   disabled={locating}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 10, backgroundColor: '#E8F0EB' }}
+                  scaleTo={0.93}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    paddingVertical: 5,
+                    paddingHorizontal: 10,
+                    borderRadius: 10,
+                    backgroundColor: isDark ? 'rgba(16,185,129,0.2)' : '#E8F0EB',
+                  }}
                 >
-                  <Ionicons name="locate" size={14} color="#163A24" />
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#163A24' }}>
+                  <Ionicons name="locate" size={14} color={isDark ? '#34D399' : '#163A24'} />
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: isDark ? '#34D399' : '#163A24' }}>
                     {locating ? 'Đang lấy...' : 'Dùng GPS'}
                   </Text>
-                </TouchableOpacity>
+                </SpringTouchable>
               </View>
               <View style={styles.labelRow}>
                 {['Nhà riêng', 'Công ty', 'Khác'].map((opt) => (
                   <TouchableOpacity
                     key={opt}
-                    style={[styles.labelChip, label === opt && styles.labelChipActive]}
-                    onPress={() => setLabel(opt)}
+                    style={[
+                      styles.labelChip,
+                      { backgroundColor: isDark ? '#292524' : '#FAFAF9', borderColor: colors.border },
+                      label === opt && styles.labelChipActive,
+                    ]}
+                    onPress={() => {
+                      triggerLightHaptic();
+                      setLabel(opt);
+                    }}
                   >
-                    <Text style={[styles.labelChipText, label === opt && styles.labelChipTextActive]}>
+                    <Text
+                      style={[
+                        styles.labelChipText,
+                        { color: colors.textMuted },
+                        label === opt && styles.labelChipTextActive,
+                      ]}
+                    >
                       {opt}
                     </Text>
                   </TouchableOpacity>
@@ -113,32 +141,49 @@ export default function AddressesScreen() {
               </View>
 
               <TextInput
-                style={styles.input}
+                style={[
+                  styles.input,
+                  { backgroundColor: isDark ? '#292524' : '#FAFAF9', borderColor: colors.border, color: colors.text },
+                ]}
                 placeholder="Tên người nhận (tùy chọn)"
+                placeholderTextColor={colors.textMuted}
                 value={recipientName}
                 onChangeText={setRecipientName}
               />
               <TextInput
-                style={styles.input}
+                style={[
+                  styles.input,
+                  { backgroundColor: isDark ? '#292524' : '#FAFAF9', borderColor: colors.border, color: colors.text },
+                ]}
                 placeholder="Số điện thoại (tùy chọn)"
+                placeholderTextColor={colors.textMuted}
                 keyboardType="phone-pad"
                 value={phone}
                 onChangeText={setPhone}
               />
               <TextInput
-                style={[styles.input, { minHeight: 60 }]}
+                style={[
+                  styles.input,
+                  {
+                    minHeight: 60,
+                    backgroundColor: isDark ? '#292524' : '#FAFAF9',
+                    borderColor: colors.border,
+                    color: colors.text,
+                  },
+                ]}
                 placeholder="Số nhà, tên đường, phường/xã, quận/huyện..."
+                placeholderTextColor={colors.textMuted}
                 multiline
                 value={address}
                 onChangeText={setAddress}
               />
 
-              <TouchableOpacity style={styles.addBtn} onPress={handleAdd}>
+              <SpringTouchable style={styles.addBtn} onPress={handleAdd} scaleTo={0.97}>
                 <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
                 <Text style={styles.addBtnText}>Lưu địa chỉ</Text>
-              </TouchableOpacity>
+              </SpringTouchable>
 
-              <Text style={styles.listTitle}>Danh sách địa chỉ đã lưu</Text>
+              <Text style={[styles.listTitle, { color: colors.text }]}>Danh sách địa chỉ đã lưu</Text>
             </View>
           }
           ListEmptyComponent={
@@ -148,40 +193,50 @@ export default function AddressesScreen() {
               subtitle="Hãy thêm địa chỉ giao hàng ở phía trên để đặt món nhanh hơn."
             />
           }
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={[styles.addrCard, item.is_default && styles.addrCardActive]}
-              onPress={() => setDefaultAddress(item.id)}
-            >
-              <View style={{ flex: 1 }}>
-                <View style={styles.addrHeader}>
-                  <Text style={styles.addrLabel}>{item.label}</Text>
-                  {item.is_default ? (
-                    <View style={styles.defaultBadge}>
-                      <Text style={styles.defaultText}>Mặc định</Text>
-                    </View>
-                  ) : null}
-                </View>
-                {(item.recipient_name || item.phone) ? (
-                  <Text style={styles.addrMeta}>
-                    {[item.recipient_name, item.phone].filter(Boolean).join(' • ')}
-                  </Text>
-                ) : null}
-                <Text style={styles.addrText}>{item.address}</Text>
-              </View>
-
-              <TouchableOpacity
-                style={styles.deleteBtn}
-                onPress={() =>
-                  Alert.alert('Xóa địa chỉ', 'Bạn muốn xóa địa chỉ này?', [
-                    { text: 'Hủy', style: 'cancel' },
-                    { text: 'Xóa', style: 'destructive', onPress: () => removeAddress(item.id) },
-                  ])
-                }
+          renderItem={({ item, index }) => (
+            <FadeInSlide delay={Math.min(index * 45, 200)}>
+              <SpringTouchable
+                style={[
+                  styles.addrCard,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                  item.is_default && styles.addrCardActive,
+                ]}
+                onPress={() => {
+                  triggerLightHaptic();
+                  setDefaultAddress(item.id);
+                }}
+                scaleTo={0.98}
               >
-                <Ionicons name="trash-outline" size={18} color="#DC2626" />
-              </TouchableOpacity>
-            </TouchableOpacity>
+                <View style={{ flex: 1 }}>
+                  <View style={styles.addrHeader}>
+                    <Text style={[styles.addrLabel, { color: colors.text }]}>{item.label}</Text>
+                    {item.is_default ? (
+                      <View style={styles.defaultBadge}>
+                        <Text style={styles.defaultText}>Mặc định</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  {(item.recipient_name || item.phone) ? (
+                    <Text style={[styles.addrMeta, { color: colors.textMuted }]}>
+                      {[item.recipient_name, item.phone].filter(Boolean).join(' • ')}
+                    </Text>
+                  ) : null}
+                  <Text style={[styles.addrText, { color: colors.text }]}>{item.address}</Text>
+                </View>
+
+                <TouchableOpacity
+                  style={styles.deleteBtn}
+                  onPress={() =>
+                    Alert.alert('Xóa địa chỉ', 'Bạn muốn xóa địa chỉ này?', [
+                      { text: 'Hủy', style: 'cancel' },
+                      { text: 'Xóa', style: 'destructive', onPress: () => removeAddress(item.id) },
+                    ])
+                  }
+                >
+                  <Ionicons name="trash-outline" size={18} color="#DC2626" />
+                </TouchableOpacity>
+              </SpringTouchable>
+            </FadeInSlide>
           )}
         />
       </KeyboardAvoidingView>

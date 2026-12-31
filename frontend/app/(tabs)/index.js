@@ -469,7 +469,7 @@ export default function HomeScreen() {
                     scaleTo={0.96}
                   >
                     <View>
-                      <Image source={{ uri: item.image_url }} style={styles.recImg} contentFit="cover" />
+                      <Image source={{ uri: item.image_url }} style={styles.recImg} contentFit="cover" cachePolicy="memory-disk" />
                       <View style={{ position: 'absolute', top: 6, left: 6, backgroundColor: '#E11D48', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
                         <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>-{pct}%</Text>
                       </View>
@@ -511,7 +511,7 @@ export default function HomeScreen() {
                     onPress={() => router.push(`/product/${item.id}`)}
                     scaleTo={0.96}
                   >
-                    <Image source={{ uri: item.image_url }} style={styles.recImg} contentFit="cover" />
+                    <Image source={{ uri: item.image_url }} style={styles.recImg} contentFit="cover" cachePolicy="memory-disk" />
                     <View style={styles.recBody}>
                       <Text style={[styles.recName, { color: colors.text }]} numberOfLines={1}>
                         {item.name}

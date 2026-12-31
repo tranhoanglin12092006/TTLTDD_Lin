@@ -5,6 +5,7 @@ import {
   Linking,
   Modal,
   RefreshControl,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -18,9 +19,10 @@ import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { shipperApi } from '../../src/api/shipper.api';
 import { EmptyState, ErrorState, LoadingState } from '../../src/components/StateView';
-import { FadeInSlide, PulseDot, SwipeToConfirm } from '../../src/components/Motion';
+import { FadeInSlide, PulseDot, SpringTouchable, SwipeToConfirm } from '../../src/components/Motion';
 import RouteMapCard from '../../src/components/RouteMapCard';
 import { formatVND, getOrderStatusInfo } from '../../src/utils/format';
+import { triggerLightHaptic } from '../../src/utils/haptics';
 import { useTheme } from '../../src/theme';
 
 const FAIL_REASONS = [
@@ -31,7 +33,7 @@ const FAIL_REASONS = [
 ];
 
 export default function ShipperActiveOrdersScreen() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -240,9 +242,20 @@ export default function ShipperActiveOrdersScreen() {
         renderItem={({ item, index }) => {
           const st = getOrderStatusInfo(item.lifecycle_status);
           const stepIdx = item.lifecycle_status === 'delivering' ? 1 : 0;
+          const handleShareAddress = async () => {
+            triggerLightHaptic();
+            try {
+              await Share.share({
+                message: `Đơn ${item.order_code} - Khách: ${item.receiver_name} (${item.phone})\nĐịa chỉ: ${item.address}`,
+              });
+            } catch {
+              // Bỏ qua nếu người dùng hủy chia sẻ
+            }
+          };
+
           return (
             <FadeInSlide delay={Math.min(index * 40, 180)}>
-            <View style={styles.card}>
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <View style={styles.rowBetween}>
                 <Text style={styles.code}>{item.order_code}</Text>
                 <View style={[styles.badge, { backgroundColor: st.bg }]}>
@@ -251,13 +264,20 @@ export default function ShipperActiveOrdersScreen() {
               </View>
 
               {/* Stepper 3 bước */}
-              <View style={styles.stepperRow}>
+              <View style={[styles.stepperRow, { backgroundColor: isDark ? '#292524' : '#FAFAF9' }]}>
                 {['Chờ lấy hàng', 'Đang giao', 'Hoàn thành'].map((lbl, idx) => {
                   const active = idx <= stepIdx;
+                  const isCurrent = idx === stepIdx;
                   return (
                     <View key={lbl} style={styles.stepperItem}>
-                      <View style={[styles.stepDot, active && styles.stepDotActive]} />
-                      <Text style={[styles.stepLbl, active && styles.stepLblActive]}>{lbl}</Text>
+                      {isCurrent ? (
+                        <PulseDot color="#059669" size={8} />
+                      ) : (
+                        <View style={[styles.stepDot, active && styles.stepDotActive]} />
+                      )}
+                      <Text style={[styles.stepLbl, { color: colors.textMuted }, active && styles.stepLblActive]}>
+                        {lbl}
+                      </Text>
                     </View>
                   );
                 })}
@@ -266,8 +286,8 @@ export default function ShipperActiveOrdersScreen() {
               {item.store?.name ? (
                 <Text style={styles.storeMeta}>Lấy tại: {item.store.name}</Text>
               ) : null}
-              <Text style={styles.addr}>Giao tới: {item.address}</Text>
-              <Text style={styles.meta}>
+              <Text style={[styles.addr, { color: colors.text }]}>Giao tới: {item.address}</Text>
+              <Text style={[styles.meta, { color: colors.textMuted }]}>
                 Khách: {item.receiver_name} • {item.phone}
                 {item.delivery_distance_km ? ` • ${item.delivery_distance_km} km` : ''}
               </Text>
@@ -295,9 +315,9 @@ export default function ShipperActiveOrdersScreen() {
               </View>
 
               {item.order_details?.length > 0 && (
-                <View style={styles.itemsBox}>
+                <View style={[styles.itemsBox, { backgroundColor: isDark ? '#292524' : '#FFFBEB' }]}>
                   {item.order_details.map((d) => (
-                    <Text key={d.id} style={styles.itemLine}>
+                    <Text key={d.id} style={[styles.itemLine, { color: colors.text }]}>
                       • {d.quantity}x {d.product?.name || `Món #${d.product_id}`} ({d.size})
                     </Text>
                   ))}
@@ -305,24 +325,53 @@ export default function ShipperActiveOrdersScreen() {
               )}
 
               <View style={styles.contactRow}>
-                <TouchableOpacity
-                  style={styles.contactBtn}
-                  onPress={() => Linking.openURL(`tel:${item.phone}`)}
+                <SpringTouchable
+                  containerStyle={{ flex: 1 }}
+                  style={[styles.contactBtn, { backgroundColor: isDark ? '#292524' : '#F5F5F4' }]}
+                  onPress={() => {
+                    triggerLightHaptic();
+                    Linking.openURL(`tel:${item.phone}`);
+                  }}
+                  scaleTo={0.95}
                 >
                   <Ionicons name="call-outline" size={16} color="#0284C7" />
-                  <Text style={styles.contactText}>Gọi khách</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.contactBtn}
-                  onPress={() =>
+                  <Text style={styles.contactText}>Gọi</Text>
+                </SpringTouchable>
+                <SpringTouchable
+                  containerStyle={{ flex: 1 }}
+                  style={[styles.contactBtn, { backgroundColor: isDark ? '#292524' : '#F5F5F4' }]}
+                  onPress={() => {
+                    triggerLightHaptic();
+                    Linking.openURL(`sms:${item.phone}`);
+                  }}
+                  scaleTo={0.95}
+                >
+                  <Ionicons name="chatbubble-outline" size={15} color="#7C3AED" />
+                  <Text style={[styles.contactText, { color: '#7C3AED' }]}>SMS</Text>
+                </SpringTouchable>
+                <SpringTouchable
+                  containerStyle={{ flex: 1 }}
+                  style={[styles.contactBtn, { backgroundColor: isDark ? '#292524' : '#F5F5F4' }]}
+                  onPress={handleShareAddress}
+                  scaleTo={0.95}
+                >
+                  <Ionicons name="share-social-outline" size={15} color="#D97706" />
+                  <Text style={[styles.contactText, { color: '#D97706' }]}>Chia sẻ</Text>
+                </SpringTouchable>
+                <SpringTouchable
+                  containerStyle={{ flex: 1 }}
+                  style={[styles.contactBtn, { backgroundColor: isDark ? '#292524' : '#F5F5F4' }]}
+                  onPress={() => {
+                    triggerLightHaptic();
                     Linking.openURL(
                       `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.address || '')}`
-                    )
-                  }
+                    );
+                  }}
+                  scaleTo={0.95}
                 >
                   <Ionicons name="navigate-outline" size={16} color="#059669" />
-                  <Text style={[styles.contactText, { color: '#059669' }]}>Chỉ đường Maps</Text>
-                </TouchableOpacity>
+                  <Text style={[styles.contactText, { color: '#059669' }]}>Maps</Text>
+                </SpringTouchable>
               </View>
 
               <View style={{ marginTop: 12 }}>
@@ -347,32 +396,23 @@ export default function ShipperActiveOrdersScreen() {
                 {item.lifecycle_status === 'waiting_shipper' && (
                   <TouchableOpacity
                     style={styles.stepBtn}
-                    onPress={() => handleProgress(item, 'picked_up')}
-                  >
-                    <Text style={styles.stepBtnText}>Đã lấy hàng</Text>
-                  </TouchableOpacity>
-                )}
-                {item.lifecycle_status === 'waiting_shipper' && (
-                  <TouchableOpacity
-                    style={styles.stepBtn}
                     onPress={() => handleProgress(item, 'delivering')}
                   >
-                    <Text style={styles.stepBtnText}>Đang giao</Text>
+                    <Text style={styles.stepBtnText}>Bắt đầu giao</Text>
                   </TouchableOpacity>
                 )}
-                <TouchableOpacity style={styles.doneBtn} onPress={() => handleDelivered(item)}>
-                  <Text style={styles.doneBtnText}>Giao thành công</Text>
-                </TouchableOpacity>
                 <TouchableOpacity
-                  style={styles.failBtn}
+                  style={[styles.failBtn, { flex: 1, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }]}
                   onPress={() => {
+                    triggerLightHaptic();
                     setFailTarget(item);
                     setFailCode(FAIL_REASONS[0].code);
                     setFailNote('');
                     setEvidenceImage(null);
                   }}
                 >
-                  <Text style={styles.failBtnText}>Thất bại</Text>
+                  <Ionicons name="alert-circle-outline" size={15} color="#E11D48" />
+                  <Text style={styles.failBtnText}>Báo giao thất bại</Text>
                 </TouchableOpacity>
               </View>
             </View>

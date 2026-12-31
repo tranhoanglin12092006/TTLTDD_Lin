@@ -14,7 +14,7 @@ import { MOCK_ADMIN_REVIEWS, MOCK_BANNERS, MOCK_INGREDIENTS_INVENTORY, MOCK_PEAK
 export default function AdminDashboardScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
-  const { colors } = useTheme();
+  const { colors, isDark, toggleDarkMode } = useTheme();
   const [stats, setStats] = useState(null);
   const [range, setRange] = useState('today');
   const [peakHours, setPeakHours] = useState(MOCK_PEAK_HOURS);
@@ -87,6 +87,12 @@ export default function AdminDashboardScreen() {
             onPress={() => router.push('/admin/support')}
           >
             <Ionicons name="chatbubbles-outline" size={18} color="#163A24" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.logoutBtn, { backgroundColor: isDark ? '#1E293B' : '#F3F4F6' }]}
+            onPress={toggleDarkMode}
+          >
+            <Ionicons name={isDark ? 'sunny-outline' : 'moon-outline'} size={18} color={isDark ? '#FBBF24' : '#334155'} />
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.logoutBtn, { backgroundColor: '#FEF3C7' }]}

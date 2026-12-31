@@ -62,25 +62,25 @@ export default function MenuScreen() {
   const listFade = useRef(new Animated.Value(1)).current;
 
   const triggerLiquidTransition = useCallback(() => {
-    liquidScaleX.setValue(1.16);
-    liquidScaleY.setValue(0.88);
-    listFade.setValue(0.55);
+    liquidScaleX.setValue(0.95);
+    liquidScaleY.setValue(0.95);
+    listFade.setValue(0.65);
     Animated.parallel([
       Animated.spring(liquidScaleX, {
         toValue: 1,
-        speed: 18,
-        bounciness: 12,
+        speed: 20,
+        bounciness: 8,
         useNativeDriver: true,
       }),
       Animated.spring(liquidScaleY, {
         toValue: 1,
-        speed: 18,
-        bounciness: 12,
+        speed: 20,
+        bounciness: 8,
         useNativeDriver: true,
       }),
       Animated.timing(listFade, {
         toValue: 1,
-        duration: 260,
+        duration: 240,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
@@ -278,53 +278,70 @@ export default function MenuScreen() {
       )}
 
       {/* AI Gợi ý chọn món theo khẩu vị */}
-      <View style={{ paddingHorizontal: 14, paddingTop: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-          <Text style={{ fontSize: 12, fontWeight: '800', color: '#163A24' }}>✨ AI Gợi ý theo khẩu vị</Text>
+      <View style={styles.moodSection}>
+        <View style={styles.moodHeader}>
+          <Text style={[styles.moodTitle, { color: colors.text }]}>✨ AI Gợi ý theo khẩu vị</Text>
           <TouchableOpacity onPress={() => router.push('/support-chat')}>
-            <Text style={{ fontSize: 11, fontWeight: '800', color: '#D97706' }}>Hỏi AI Barista →</Text>
+            <Text style={styles.moodLink}>Hỏi AI Barista →</Text>
           </TouchableOpacity>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.moodScroll}
+          contentContainerStyle={styles.moodScrollContent}
+        >
           {[
             { label: '☕ Tỉnh táo', kw: 'Cà phê' },
             { label: '🍑 Thanh mát', kw: 'Trà' },
             { label: '🍵 Matcha', kw: 'Matcha' },
             { label: '🧋 Trà sữa', kw: 'Trà sữa' },
             { label: '🥐 Bánh ngọt', kw: 'Bánh' },
-          ].map((mood) => (
-            <TouchableOpacity
-              key={mood.label}
-              style={{
-                backgroundColor: search === mood.kw ? '#163A24' : colors.surface,
-                borderWidth: 1,
-                borderColor: search === mood.kw ? '#163A24' : colors.border,
-                paddingHorizontal: 11,
-                paddingVertical: 6,
-                borderRadius: 12,
-                marginRight: 8,
-              }}
-              onPress={() => {
-                setSearch(mood.kw);
-                loadData({ pageNum: 1, catId: '', keyword: mood.kw });
-              }}
-            >
-              <Text style={{ fontSize: 11, fontWeight: '700', color: search === mood.kw ? '#FFFFFF' : colors.text }}>
-                {mood.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+          ].map((mood) => {
+            const active = search === mood.kw;
+            return (
+              <TouchableOpacity
+                key={mood.label}
+                style={[
+                  styles.moodChip,
+                  {
+                    backgroundColor: active ? '#163A24' : colors.surface,
+                    borderColor: active ? '#163A24' : colors.border,
+                  },
+                ]}
+                onPress={() => {
+                  const nextKw = active ? '' : mood.kw;
+                  setSearch(nextKw);
+                  setSelectedCat('');
+                  loadData({ pageNum: 1, catId: '', keyword: nextKw });
+                }}
+              >
+                <Text style={[styles.moodChipText, { color: active ? '#FFFFFF' : colors.text }]}>
+                  {mood.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
       </View>
 
       {/* Danh mục */}
       <View style={styles.filterWrap}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catScroll}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.catScroll}
+          contentContainerStyle={styles.catScrollContent}
+        >
           <Animated.View
-            style={selectedCat === '' ? { transform: [{ scaleX: liquidScaleX }, { scaleY: liquidScaleY }] } : undefined}
+            style={selectedCat === '' ? { transform: [{ scale: liquidScaleX }] } : undefined}
           >
             <TouchableOpacity
-              style={[styles.catChip, selectedCat === '' && styles.catChipActive]}
+              style={[
+                styles.catChip,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+                selectedCat === '' && styles.catChipActive,
+              ]}
               onPress={() => handleSelectCategory('')}
             >
               <Image
@@ -332,7 +349,13 @@ export default function MenuScreen() {
                 style={styles.catThumb}
                 contentFit="contain"
               />
-              <Text style={[styles.catChipText, selectedCat === '' && styles.catChipTextActive]}>
+              <Text
+                style={[
+                  styles.catChipText,
+                  { color: colors.textMuted },
+                  selectedCat === '' && styles.catChipTextActive,
+                ]}
+              >
                 Tất cả
               </Text>
             </TouchableOpacity>
@@ -342,10 +365,14 @@ export default function MenuScreen() {
             return (
               <Animated.View
                 key={cat.id}
-                style={active ? { transform: [{ scaleX: liquidScaleX }, { scaleY: liquidScaleY }] } : undefined}
+                style={active ? { transform: [{ scale: liquidScaleX }] } : undefined}
               >
                 <TouchableOpacity
-                  style={[styles.catChip, active && styles.catChipActive]}
+                  style={[
+                    styles.catChip,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                    active && styles.catChipActive,
+                  ]}
                   onPress={() => handleSelectCategory(cat.id)}
                 >
                   <Image
@@ -353,7 +380,13 @@ export default function MenuScreen() {
                     style={styles.catThumb}
                     contentFit="contain"
                   />
-                  <Text style={[styles.catChipText, active && styles.catChipTextActive]}>
+                  <Text
+                    style={[
+                      styles.catChipText,
+                      { color: colors.textMuted },
+                      active && styles.catChipTextActive,
+                    ]}
+                  >
                     {cat.name}
                   </Text>
                 </TouchableOpacity>
@@ -515,8 +548,27 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     maxWidth: 130,
   },
-  filterWrap: { paddingHorizontal: 16, marginBottom: 14 },
-  catScroll: { marginBottom: 10 },
+  moodSection: { paddingHorizontal: 16, paddingTop: 4, marginBottom: 10 },
+  moodHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  moodTitle: { fontSize: 12, fontWeight: '800', color: '#163A24' },
+  moodLink: { fontSize: 11, fontWeight: '800', color: '#D97706' },
+  moodScroll: { flexGrow: 0 },
+  moodScrollContent: { gap: 8, alignItems: 'center', paddingVertical: 2 },
+  moodChip: {
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  moodChipText: { fontSize: 11, fontWeight: '700' },
+  filterWrap: { paddingHorizontal: 16, marginBottom: 12 },
+  catScroll: { flexGrow: 0, marginBottom: 10 },
+  catScrollContent: { gap: 8, alignItems: 'center', paddingVertical: 2 },
   catChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -527,7 +579,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 20,
-    marginRight: 8,
   },
   catChipActive: { backgroundColor: '#163A24', borderColor: '#163A24' },
   catThumb: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFFFFF' },

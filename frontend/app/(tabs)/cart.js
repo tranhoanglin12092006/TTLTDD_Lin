@@ -109,6 +109,39 @@ export default function CartScreen() {
         setAvailableVouchers(Array.isArray(res?.data) ? res.data : []);
       })
       .catch(() => {});
+
+    // Kiểm tra lại tình trạng còn hàng / thay đổi giá khi mở lại giỏ hàng
+    if (items.length > 0) {
+      menuApi
+        .getProducts({ per_page: 50 }, controller.signal)
+        .then((res) => {
+          const catalog = res?.data || [];
+          if (!catalog.length) return;
+          const byId = new Map(catalog.map((p) => [Number(p.id), p]));
+          const notices = [];
+          items.forEach((it) => {
+            const prod = byId.get(Number(it.product_id));
+            if (!prod) return;
+            if (prod.status === false || Number(prod.stock ?? 1) <= 0) {
+              removeItem(it.cartKey);
+              notices.push(`"${it.name}" đã tạm hết hàng và được bỏ khỏi giỏ.`);
+              return;
+            }
+            const base = Number(prod.sale_price || prod.price || 0);
+            const sizeExtra = it.size === 'M' ? 5000 : it.size === 'L' ? Number(prod.size_up_price || 10000) : 0;
+            const toppingSum = (it.toppings || []).reduce((s, t) => s + Number(t.price || 0), 0);
+            const latestUnit = base + sizeExtra + toppingSum;
+            if (base > 0 && Math.abs(latestUnit - Number(it.unit_price || 0)) >= 500) {
+              updateItem(it.cartKey, { unit_price: latestUnit });
+              notices.push(`"${it.name}" đã cập nhật đơn giá mới (${formatVND(latestUnit)}).`);
+            }
+          });
+          if (notices.length > 0) {
+            Alert.alert('Cập nhật giỏ hàng', notices.join('\n'));
+          }
+        })
+        .catch(() => {});
+    }
     return () => controller.abort();
   }, []);
 
@@ -345,7 +378,7 @@ export default function CartScreen() {
             {(triggerRemove) => (
             <View style={[styles.itemCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               {it.image_url ? (
-                <Image source={{ uri: it.image_url }} style={styles.itemThumb} contentFit="cover" />
+                <Image source={{ uri: it.image_url }} style={styles.itemThumb} contentFit="cover" cachePolicy="memory-disk" />
               ) : null}
               <View style={{ flex: 1 }}>
                 <Text style={[styles.itemName, { color: colors.text }]}>
