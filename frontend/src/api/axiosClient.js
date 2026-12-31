@@ -14,7 +14,7 @@ export const setUnauthorizedHandler = (handler) => {
 
 const axiosClient = axios.create({
   baseURL: BASE_URL,
-  timeout: 15000,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -45,6 +45,22 @@ axiosClient.interceptors.response.use(
 
     const status = error?.response?.status;
     const serverData = error?.response?.data;
+    const config = error?.config;
+
+    // Tự động thử lại tối đa 2 lần cho GET request khi Render đang cold-start (502/503/504 hoặc timeout)
+    const isTransient =
+      !status || status === 502 || status === 503 || status === 504 || error.code === 'ECONNABORTED';
+    if (
+      config &&
+      String(config.method || 'get').toLowerCase() === 'get' &&
+      isTransient &&
+      (config.__retryCount || 0) < 2 &&
+      !config.signal?.aborted
+    ) {
+      config.__retryCount = (config.__retryCount || 0) + 1;
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      return axiosClient(config);
+    }
 
     if (status === 401) {
       await tokenStorage.removeToken();
