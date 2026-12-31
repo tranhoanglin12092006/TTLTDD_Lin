@@ -51,7 +51,8 @@ export default function ProductCard({ item, onPress }) {
           source={{ uri: item.image_url }}
           style={styles.image}
           contentFit="cover"
-          transition={200}
+          cachePolicy="memory-disk"
+          transition={180}
         />
         {outOfStock ? (
           <View style={styles.badgeOut}>
