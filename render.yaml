@@ -14,6 +14,8 @@ services:
         generateValue: true
       - key: APP_URL
         sync: false
+      - key: SESSION_DRIVER
+        value: file
       - key: DB_CONNECTION
         value: mysql
       - key: DB_HOST
