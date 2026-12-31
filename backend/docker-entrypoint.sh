@@ -23,6 +23,25 @@ if [ "${DB_SEED_ON_BOOT:-false}" = "true" ]; then
   php artisan db:seed --force || true
 fi
 
+# GÃ¡n áº£nh máº·c Ä‘á»‹nh tá»« public/images/products cho cÃ¡c mÃ³n chÆ°a cÃ³ áº£nh
+php -r "
+require 'vendor/autoload.php';
+\$app = require 'bootstrap/app.php';
+\$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+foreach (App\Models\Product::whereNull('image')->orWhere('image', '')->get() as \$p) {
+    \$n = mb_strtolower(\$p->name);
+    if (str_contains(\$n, 'matcha') || str_contains(\$n, 'trÃ  xanh')) \$img = 'images/products/iced_matcha_latte.jpg';
+    elseif (str_contains(\$n, 'dÃ¢u')) \$img = 'images/products/strawberry_milk_tea.jpg';
+    elseif (str_contains(\$n, 'trÃ  sá»¯a') || str_contains(\$n, 'há»“ng trÃ ') || str_contains(\$n, 'Ã´ long')) \$img = 'images/products/boba_milk_tea.jpg';
+    elseif (str_contains(\$n, 'Ä‘Ã o') || str_contains(\$n, 'váº£i') || str_contains(\$n, 'sen') || str_contains(\$n, 'mÃ£ng cáº§u') || str_contains(\$n, 'trÃ ')) \$img = 'images/products/peach_fruit_tea.jpg';
+    elseif (str_contains(\$n, 'bÃ¡nh') || str_contains(\$n, 'croissant') || str_contains(\$n, 'tiramisu') || str_contains(\$n, 'mousse')) \$img = 'images/products/croissant_pastry.jpg';
+    elseif (str_contains(\$n, 'macchiato') || str_contains(\$n, 'caramel')) \$img = 'images/products/caramel_macchiato.jpg';
+    elseif (str_contains(\$n, 'Ä‘en') || str_contains(\$n, 'americano')) \$img = 'images/products/iced_black_coffee.jpg';
+    else \$img = 'images/products/iced_milk_coffee.jpg';
+    \$p->update(['image' => \$img]);
+}
+" || true
+
 php artisan optimize:clear
 php artisan config:cache
 php artisan route:cache

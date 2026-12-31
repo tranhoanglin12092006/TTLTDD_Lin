@@ -71,6 +71,9 @@ class Product extends Model
         }
 
         $path = ltrim($this->image, '/');
+        if (str_starts_with($path, 'images/')) {
+            return asset($path);
+        }
         if (str_starts_with($path, 'storage/')) {
             $path = substr($path, 8);
         }
